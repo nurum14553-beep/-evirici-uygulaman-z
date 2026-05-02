@@ -1,0 +1,106 @@
+import sounddevice as sd
+import scipy.io.wavfile as wav
+import speech_recognition as sr
+import random
+from googletrans import Translator
+
+# =========================
+# 🎯 KELİME HAVUZU
+# =========================
+seviyeye_göre_kelimeler = {
+    "kolay": ["KEDİ", "KÖPEK", "ELMA", "SÜT", "GÜNEŞ"],
+    "orta": ["MUZ", "OKUL", "ARKADAŞ", "PENCERE", "SARI"],
+    "zor": ["YAKAMOZ", "MAHCUP", "GÖNÜL", "HATIR", "TEVEKKÜL"]
+}
+
+# =========================
+# ⚙️ AYARLAR
+# =========================
+duration = 4
+sample_rate = 44100
+
+# =========================
+# 🎮 BAŞLANGIÇ
+# =========================
+print("🎮 KONUŞARAK KELİME OYUNU")
+print("Seviye seç: kolay / orta / zor")
+
+seviye = input("👉 Seçimin: ").lower()
+
+if seviye not in seviyeye_göre_kelimeler:
+    print("❌ Geçersiz seçim! 'kolay' seçildi.")
+    seviye = "kolay"
+
+puan = 0
+hata = 0
+max_hata = 3
+
+recognizer = sr.Recognizer()
+translator = Translator()
+
+# =========================
+# 🔁 OYUN DÖNGÜSÜ
+# =========================
+while hata < max_hata:
+
+    kelime = random.choice(seviyeye_göre_kelimeler[seviye])
+    print("\n🎯 Söylemen gereken kelime:", kelime)
+
+    input("⏺ Başlamak için Enter'a bas...")
+
+    # 🎙 SES KAYDI
+    print("🎙 Konuş...")
+    recording = sd.rec(int(duration * sample_rate),
+                       samplerate=sample_rate,
+                       channels=1,
+                       dtype="int16")
+    sd.wait()
+
+    wav.write("output.wav", sample_rate, recording)
+
+    # 🧠 TANIMA
+    with sr.AudioFile("output.wav") as source:
+        audio = recognizer.record(source)
+
+    try:
+        text = recognizer.recognize_google(audio, language="tr-TR")
+        recognized = text.lower()
+
+        print("📝 Sen söyledin:", recognized)
+
+        # 🌍 ÇEVİRİ
+        translated = translator.translate(text, dest="en")
+        print("🌍 İngilizce:", translated.text)
+
+        # ✅ KONTROL
+        if recognized == kelime.lower():
+            print("✅ DOĞRU!")
+            puan += 10
+        else:
+            print("❌ YANLIŞ!")
+            print("👉 Doğru cevap:", kelime.lower())
+            hata += 1
+
+        print(f"🏆 Puan: {puan} | ❌ Hata: {hata}/{max_hata}")
+
+    except sr.UnknownValueError:
+        print("😕 Konuşma anlaşılamadı!")
+        hata += 1
+
+    except sr.RequestError as e:
+        print("⚠ Sistem hatası:", e)
+        break
+
+# =========================
+# 💀 OYUN SONU
+# =========================
+print("\n💀 OYUN BİTTİ!")
+print(f"🏆 Final Puanın: {puan}")
+
+if puan >= 50:
+    print("🔥 EFSANE!")
+elif puan >= 20:
+    print("👍 İYİ!")
+else:
+    print("🙂 GELİŞTİRİLEBİLİR!")
+    print("bu kodu yaparken bana yardımcı olan chatgibiliyete teşekkür ederim, kendsi kodların yerlerini değiştirmek dışında zerre birşey yapmadı")
